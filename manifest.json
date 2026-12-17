@@ -1,0 +1,11 @@
+{
+  "id": "search-work",
+  "name": "Search Work",
+  "version": "0.1.0",
+  "platform": ["windows", "macos", "linux"],
+  "type": "web",
+  "runtime": "python",
+  "entry": "python3 backend/main.py",
+  "ui": "ui/index.html",
+  "deps": []
+}

@@ -1,64 +1,116 @@
-# Search Work — binary-only distribution
+# Search Work — Plugin for Uni-Hub
 
-The **Search Work** plugin for [Uni-Hub](https://clashssd.github.io/uni-hub).
-AI-powered job search, resume vault, site cookie vault, headless automation,
-career analytics, and a Telegram bot.
+AI-powered job search, resume management, site vault (cookies/credentials),
+headless automation, career analytics, and Telegram bot.
 
-## What this repo contains
+## Requirements
 
-**No source code.** This repo ships compiled binary artifacts only.
-The 12 Python backend modules (agent, career, automation, resume,
-workbench, etc.) are bundled inside a PyInstaller one-file executable
-and are not published in this repository.
+- **Windows x64**
+- **Python 3.10+** on PATH (`python3` must be callable from a shell)
+- Network access on first run (auto-installs dependencies)
 
-```
-Releases/v0.1.0/
-├── search-work-0.1.0-win-x64.zip   # the plugin ZIP (90.6 MB)
-├── SHASUMS.txt                     # SHA-256 of the ZIP
-└── VT_REPORT.md                    # VirusTotal scan report + how to verify
-```
+## Install
 
-## Install via Uni-Hub marketplace
+### Via Uni-Hub marketplace (recommended)
 
-1. Open Uni-Hub → **Marketplace**.
-2. Search for **Search Work**.
-3. Click **Install**.
+1. Open Uni-Hub → **Settings** → **Plugins** → **Install from marketplace**
+2. Find **Search Work** in the **Windows** section
+3. Click **Install**
 
-The hub downloads the ZIP from this repo's release, verifies its
-SHA-256 against the catalog's pinned hash, extracts it, and installs
-the plugin. Dependencies (FastAPI, Playwright Chromium, etc.) are
-auto-installed on first run.
+The hub downloads the source archive from this repo, extracts it, and
+registers the plugin. On first run, the plugin auto-installs its
+Python dependencies (FastAPI, Playwright, etc.) via `deps_check.py`.
 
-## Manual install (no marketplace)
+### Manual
 
 ```powershell
-# 1. Download the ZIP from the v0.1.0 release below
-# 2. Verify SHA-256
-Get-FileHash .\search-work-0.1.0-win-x64.zip -Algorithm SHA256
-# Compare against SHASUMS.txt
-# 3. Unzip into your Uni-Hub plugins directory:
-#    %LOCALAPPDATA%\Uni-Hub\plugins\search-work\
-# 4. Restart Uni-Hub
+# 1. Clone or download this repo
+git clone https://github.com/clashssd/search-work-plugin.git
+
+# 2. Copy into your Uni-Hub plugins directory
+Copy-Item -Recurse .\search-work-plugin\* "$env:LOCALAPPDATA\Uni-Hub\plugins\search-work\"
+
+# 3. Restart Uni-Hub
 ```
 
-## Trust & security
+## What auto-installs on first run
 
-- **Binary-only** — no source code in this repo or in the ZIP.
-- **SHA-256 pinned** in the catalog — the hub refuses to install if
-  the hash doesn't match.
-- **VirusTotal-verified** — see `VT_REPORT.md` in the release for the
-  full scan result and the exact hash that was scanned.
-- **No personal data** — the binary contains no hardcoded emails,
-  phone numbers, Discord handles, or API keys belonging to the author.
-- **Reproducible build** — `pip install pyinstaller` + run
-  `build_plugin.ps1` from the private source repo (not public).
+`backend/deps_check.py` detects missing packages and pip-installs:
 
-## Platform
+| Package | Purpose |
+|---------|---------|
+| fastapi | HTTP server |
+| uvicorn | ASGI runner |
+| httpx | HTTP client |
+| cryptography | AES-GCM config encryption |
+| playwright | Headless browser automation |
+| pydantic | Data validation |
+| starlette | ASGI framework |
+| anyio | Async runtime |
+| Playwright Chromium | Browser binary (~150 MB download) |
 
-Windows x64 only (v0.1.0). macOS/Linux builds planned for a later
-release.
+First launch will take 1-3 minutes while dependencies download.
 
-## License
+## Plugin layout
 
-Proprietary. The binary is provided "as-is" for use with Uni-Hub.
-No warranty of any kind.
+```
+search-work/
+├── manifest.json          # Plugin manifest (runtime: python)
+├── backend/
+│   ├── main.py            # FastAPI server entry point
+│   ├── agent.py           # AI agent system
+│   ├── ai_test.py         # AI test module
+│   ├── automation.py      # Headless browser automation
+│   ├── career.py          # Career analytics
+│   ├── crypto.py          # AES-GCM helpers
+│   ├── deps_check.py      # Auto-install dependencies
+│   ├── resume.py          # Resume management
+│   ├── tg_bot.py          # Telegram bot
+│   ├── tools.py           # Utility functions
+│   ├── vault.py           # Cookie/credential vault
+│   └── workbench.py       # Workbench module
+└── ui/
+    ├── index.html         # Plugin UI entry
+    ├── app.js             # Frontend logic
+    ├── styles.css
+    ├── icons.js
+    └── assets/
+```
+
+## How it works
+
+- `manifest.json` declares `runtime: python`, `entry: python3 backend/main.py`
+- Uni-Hub spawns `python3 backend/main.py` in the plugin directory
+- `main.py` starts a FastAPI server on a free port on `127.0.0.1`
+- The hub reads the port + token from `port` / `token` files
+- The UI (`ui/index.html`) loads in an iframe and talks to the backend via REST
+
+## Security
+
+- Config file is AES-GCM encrypted (key in `.key`, 0600 perms)
+- Cookie vault is stored in SQLite (`vault.db`)
+- All backend runs on `127.0.0.1` only — no external network exposure
+- No personal data (emails, Discord, API keys) is hardcoded
+
+## Troubleshooting
+
+**Plugin doesn't start / "python3 not found":**
+Make sure Python 3.10+ is installed and `python3` is on PATH.
+On Windows, install from https://www.python.org and check
+"Add Python to PATH" during setup.
+
+**Dependencies fail to install:**
+Check your internet connection. The plugin needs to reach
+`pypi.org` on first run. You can pre-install manually:
+
+```powershell
+pip install fastapi uvicorn httpx cryptography playwright pydantic starlette anyio
+python -m playwright install chromium
+```
+
+**Port conflicts:**
+The plugin picks a free port automatically. No action needed.
+
+## Version
+
+v0.1.0

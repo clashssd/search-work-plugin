@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Search Work</title>
+      <link rel="stylesheet" href="styles.css?v=20261217a">
+    </head>
+    <body>
+      <!-- Slim rail (plugin-local) -->
+      <div class="plugin-shell">
+        <aside class="p-rail">
+          <div class="p-rail-logo">
+            <img src="logo.png" alt="Uni-Hub">
+          </div>
+          <nav class="p-rail-nav">
+            <button class="p-rail-item active" data-page="home" title="Home">
+              <svg class="p-rail-icon-svg" data-kfx="home" viewBox="0 0 24 24" fill="none" width="24" height="24"></svg>
+            </button>
+            <button class="p-rail-item" data-page="dashboard" title="Dashboard">
+              <svg class="p-rail-icon-svg" data-kfx="layout-dashboard" viewBox="0 0 24 24" fill="none" width="24" height="24"></svg>
+            </button>
+            <button class="p-rail-item" data-page="vault" title="Vault">
+              <svg class="p-rail-icon-svg" data-kfx="vault" viewBox="0 0 24 24" fill="none" width="24" height="24"></svg>
+            </button>
+            <button class="p-rail-item" data-page="settings" title="Settings">
+              <svg class="p-rail-icon-svg" data-kfx="settings" viewBox="0 0 24 24" fill="none" width="24" height="24"></svg>
+            </button>
+          </nav>
+        </aside>
+
+        <!-- Main content -->
+        <main class="p-main">
+          <!-- ═══ HOME ═══ -->
+          <section id="p-home" class="p-page active">
+            <div class="p-page-head">
+              <span class="p-page-title">Home</span>
+              <span class="p-eyebrow">Search Work</span>
+            </div>
+            <div class="p-page-body">
+              <!-- ══ Connect a site (top card) ══ -->
+              <div class="p-section p-site-connect" id="site-connect-card">
+                <h3 class="p-section-title">
+                  <svg class="p-card-icon" data-kfx="globe" data-size="16" viewBox="0 0 24 24" width="16" height="16"></svg>
+                  Connect a site
+                </h3>
+                <div class="p-section-body">
+                  <div class="p-control-row">
+                    <label class="p-control-label">Domain</label>
+                    <input type="text" id="site-domain" class="p-control-input" placeholder="example.com">
+                  </div>
+                  <div class="p-control-row">
+                    <label class="p-control-label">Account label</label>
+                    <input type="text" id="site-label" class="p-control-input" placeholder="Work account">
+                  </div>
+                  <div class="p-control-row p-action-row">
+                    <button class="p-btn p-btn-primary p-btn-small" id="btn-site-open">Open site &amp; login</button>
+                    <button class="p-btn p-btn-ghost p-btn-small" id="btn-site-done" disabled>Finish &amp; save cookies</button>
+                    <span class="p-status" id="site-connect-status"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ══ Site panels (one per site, "разделы") ══ -->
+              <div class="p-sites" id="sites-list"></div>
+            </div>
+          </section>
+
+          <!-- ═══ DASHBOARD ═══ -->
+          <section id="p-dashboard" class="p-page">
+            <div class="p-page-head">
+              <span class="p-page-title">Dashboard</span>
+              <span class="p-eyebrow">Overview</span>
+            </div>
+            <div class="p-page-body p-dash-body">
+              <!-- Ambient glow layer -->
+              <div class="p-dash-glow p-dash-glow-a" aria-hidden="true"></div>
+              <div class="p-dash-glow p-dash-glow-b" aria-hidden="true"></div>
+
+              <!-- Bento: hero metrics + secondary -->
+              <div class="p-dash-bento" id="dashboard-stats" hidden>
+                <div class="p-dash-bento-cell p-dash-cell-hero" data-dash-open="sites">
+                  <div class="p-dash-cell-shell">
+                    <div class="p-dash-cell-core">
+                      <div class="p-dash-cell-top">
+                        <span class="p-dash-eyebrow">Connected</span>
+                        <span class="p-dash-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></svg></span>
+                      </div>
+                      <span class="p-dash-val p-dash-val-hero" id="dash-sites">—</span>
+                      <span class="p-dash-label">Sites</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-dash-bento-cell p-dash-cell-hero" data-dash-open="accounts">
+                  <div class="p-dash-cell-shell">
+                    <div class="p-dash-cell-core">
+                      <div class="p-dash-cell-top">
+                        <span class="p-dash-eyebrow">Active</span>
+                        <span class="p-dash-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg></span>
+                      </div>
+                      <span class="p-dash-val p-dash-val-hero" id="dash-accounts">—</span>
+                      <span class="p-dash-label">Accounts</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-dash-bento-cell" data-dash-open="resumes">
+                  <div class="p-dash-cell-shell">
+                    <div class="p-dash-cell-core">
+                      <div class="p-dash-cell-top">
+                        <span class="p-dash-eyebrow">Library</span>
+                        <span class="p-dash-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></span>
+                      </div>
+                      <span class="p-dash-val" id="dash-resumes">—</span>
+                      <span class="p-dash-label">Resumes</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-dash-bento-cell" data-dash-open="jobs">
+                  <div class="p-dash-cell-shell">
+                    <div class="p-dash-cell-core">
+                      <div class="p-dash-cell-top">
+                        <span class="p-dash-eyebrow">Collected</span>
+                        <span class="p-dash-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+                      </div>
+                      <span class="p-dash-val" id="dash-jobs">—</span>
+                      <span class="p-dash-label">Vacancies</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-dash-bento-cell p-dash-cell-accent" data-dash-open="rated">
+                  <div class="p-dash-cell-shell">
+                    <div class="p-dash-cell-core">
+                      <div class="p-dash-cell-top">
+                        <span class="p-dash-eyebrow">Scored</span>
+                        <span class="p-dash-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M12 3l2.5 5.5L20 9l-4.5 4 1 6-4.5-3-4.5 3 1-6L4 9l5.5-1z"/></svg></span>
+                      </div>
+                      <span class="p-dash-val" id="dash-rated">—</span>
+                      <span class="p-dash-label">Rated</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-dash-bento-cell p-dash-cell-accent" data-dash-open="applied">
+                  <div class="p-dash-cell-shell">
+                    <div class="p-dash-cell-core">
+                      <div class="p-dash-cell-top">
+                        <span class="p-dash-eyebrow">Sent</span>
+                        <span class="p-dash-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></span>
+                      </div>
+                      <span class="p-dash-val" id="dash-applied">—</span>
+                      <span class="p-dash-label">Applied</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Messaging strip -->
+              <div class="p-dash-section" id="dashboard-chats" hidden>
+                <div class="p-dash-section-head">
+                  <h4 class="p-dash-section-title">Messaging</h4>
+                  <span class="p-dash-section-hint">live from the last chat check</span>
+                </div>
+                <div class="p-dash-messaging">
+                  <button class="p-dash-m-cell" data-dash-open="dialogs">
+                    <span class="p-dash-m-val" id="dash-dialogs">—</span>
+                    <span class="p-dash-m-label">Dialogs</span>
+                  </button>
+                  <button class="p-dash-m-cell p-dash-m-alert" data-dash-open="unread">
+                    <span class="p-dash-m-val" id="dash-unread">—</span>
+                    <span class="p-dash-m-label">Unread</span>
+                  </button>
+                  <button class="p-dash-m-cell p-dash-m-danger" data-dash-open="rejections">
+                    <span class="p-dash-m-val" id="dash-rejections">—</span>
+                    <span class="p-dash-m-label">Rejections</span>
+                  </button>
+                  <button class="p-dash-m-cell p-dash-m-success" data-dash-open="interviews">
+                    <span class="p-dash-m-val" id="dash-interviews">—</span>
+                    <span class="p-dash-m-label">Interviews</span>
+                  </button>
+                  <button class="p-dash-m-cell" data-dash-open="waiting">
+                    <span class="p-dash-m-val" id="dash-waiting">—</span>
+                    <span class="p-dash-m-label">Waiting</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Accounts breakdown -->
+              <div class="p-dash-section" id="dashboard-accounts" hidden>
+                <div class="p-dash-section-head">
+                  <h4 class="p-dash-section-title">Accounts</h4>
+                  <span class="p-dash-section-hint">click a card to open its panel</span>
+                </div>
+                <div class="p-dash-account-list" id="dashboard-account-list"></div>
+              </div>
+
+              <!-- Sites detail -->
+              <div class="p-dash-section" id="dashboard-sites" hidden>
+                <div class="p-dash-section-head">
+                  <h4 class="p-dash-section-title">Sites</h4>
+                  <span class="p-dash-section-hint">accounts grouped by site</span>
+                </div>
+                <div class="p-dash-sites-list" id="dashboard-sites-list"></div>
+              </div>
+
+              <div class="p-empty" id="dashboard-empty">
+                <div class="p-empty-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" width="48" height="48"><path d="M2.75 10.6C2.75 8.185 2.75 6.654 3.702 5.702C4.654 4.75 6.185 4.75 8.6 4.75L15.4 4.75C17.815 4.75 19.346 4.75 20.298 5.702C21.25 6.654 21.25 8.185 21.25 10.6L21.25 13.4C21.25 15.815 21.25 17.346 20.298 18.298C19.346 19.25 17.815 19.25 15.4 19.25L8.6 19.25C6.185 19.25 4.654 19.25 3.702 18.298C2.75 17.346 2.75 15.815 2.75 13.4Z"/><path d="M12 5.5L12 18.5"/><path d="M3.5 12L20.5 12"/></svg>
+                </div>
+                <p class="p-empty-text">Dashboard</p>
+                <p class="p-empty-hint">Loading stats…</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═══ VAULT ═══ -->
+          <section id="p-vault" class="p-page">
+            <div class="p-page-head">
+              <span class="p-page-title">Vault</span>
+            </div>
+            <div class="p-page-body">
+              <div class="p-vault-list" id="vault-list"></div>
+            </div>
+          </section>
+
+          <!-- ═══ SETTINGS ═══ -->
+          <section id="p-settings" class="p-page">
+            <div class="p-page-head">
+              <span class="p-page-title">Settings</span>
+              <span class="p-eyebrow">Search Work</span>
+            </div>
+            <div class="p-page-body">
+              <!-- ══ Backend Status ══ -->
+              <div class="p-section" id="sec-backend">
+                <h3 class="p-section-title">
+                  <svg class="p-card-icon" data-kfx="server" data-size="16" viewBox="0 0 24 24" width="16" height="16"></svg>
+                  Backend
+                </h3>
+                <div class="p-section-body">
+                  <div class="p-control-row">
+                    <label class="p-control-label">Port</label>
+                    <div class="p-port-wrap">
+                      <button class="p-port-btn" id="port-dec" title="Port −1">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                      </button>
+                      <input type="number" id="backend-port-input" class="p-port-input" placeholder="56649" min="1024" max="65535">
+                      <button class="p-port-btn" id="port-inc" title="Port +1">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
+                      </button>
+                    </div>
+                    <span class="p-static-value" id="backend-port-current">—</span>
+                  </div>
+                  <div class="p-control-row">
+                    <label class="p-control-label">Status</label>
+                    <span class="p-status" id="backend-status">Checking…</span>
+                  </div>
+                  <div class="p-control-row p-action-row">
+                    <button class="p-btn p-btn-ghost p-btn-small" id="btn-restart-backend">Apply port & restart</button>
+                    <span class="p-status" id="backend-restart-status"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ══ TG Bot Section ══ -->
+              <div class="p-section" id="sec-tg">
+                <h3 class="p-section-title">
+                  <svg class="p-card-icon" data-kfx="bot" data-size="16" viewBox="0 0 24 24" width="16" height="16"></svg>
+                  Telegram Bot
+                </h3>
+                <div class="p-section-body">
+                  <div class="p-control-row">
+                    <label class="p-control-label">Bot Token</label>
+                    <div class="p-input-wrap">
+                      <input type="password" id="tg-token" class="p-control-input p-maskable-input" placeholder="123456:ABC-DEF…">
+                      <button class="p-mask-btn" data-mask-target="tg-token" title="Show/Hide token">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" class="p-eye-off"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" class="p-eye-on" style="display:none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="p-control-row">
+                    <label class="p-control-label">Chat ID</label>
+                    <input type="text" id="tg-chat-id" class="p-control-input" placeholder="-1001234567890">
+                  </div>
+                  <div class="p-control-row">
+                    <label class="p-control-label">Report level</label>
+                    <div class="p-radio-group" id="tg-report-level">
+                      <label class="p-radio">
+                        <input type="radio" name="report-level" value="brief" checked>
+                        <span class="p-radio-label">Brief</span>
+                      </label>
+                      <label class="p-radio">
+                        <input type="radio" name="report-level" value="standard">
+                        <span class="p-radio-label">Standard</span>
+                      </label>
+                      <label class="p-radio">
+                        <input type="radio" name="report-level" value="extended">
+                        <span class="p-radio-label">Extended</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="p-control-row p-action-row">
+                    <button class="p-btn p-btn-ghost p-btn-small" id="btn-tg-save">Save TG</button>
+                    <button class="p-btn p-btn-ghost p-btn-small" id="btn-tg-test">Test bot</button>
+                    <span class="p-status" id="tg-test-status"></span>
+                  </div>
+                  <div class="p-control-row p-action-row">
+                    <button class="p-btn p-btn-small" id="btn-tg-bot-start">▶ Start bot</button>
+                    <button class="p-btn p-btn-ghost p-btn-small" id="btn-tg-bot-stop">■ Stop bot</button>
+                    <span class="p-status" id="tg-bot-status"></span>
+                  </div>
+                  <div class="p-control-row">
+                    <label class="p-control-label">Bot commands</label>
+                    <span class="p-static-value" style="font-size:11px;opacity:.75">/scan /rate /chats /autoscan /resumes /skilgaps /profile /status /swap key &lt;url&gt; &lt;key&gt; &lt;model&gt; — or just write a task to the AI.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ══ AI Section ══ -->
+              <div class="p-section" id="sec-ai">
+                <h3 class="p-section-title">
+                  <svg class="p-card-icon" data-kfx="sparkles" data-size="16" viewBox="0 0 24 24" width="16" height="16"></svg>
+                  AI Settings
+                </h3>
+                <div class="p-section-body">
+                  <div class="p-control-row">
+                    <label class="p-control-label">Base URL</label>
+                    <input type="text" id="ai-base-url" class="p-control-input" placeholder="https://api.openai.com/v1">
+                  </div>
+                  <div class="p-control-row">
+                    <label class="p-control-label">API Key</label>
+                    <div class="p-input-wrap">
+                      <input type="password" id="ai-api-key" class="p-control-input p-maskable-input" placeholder="sk-…">
+                      <button class="p-mask-btn" data-mask-target="ai-api-key" title="Show/Hide API key">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" class="p-eye-off"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" class="p-eye-on" style="display:none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="p-control-row">
+                    <label class="p-control-label">Model</label>
+                    <input type="text" id="ai-model" class="p-control-input" placeholder="gpt-4o">
+                  </div>
+                  <div class="p-control-row p-action-row">
+                    <button class="p-btn p-btn-ghost p-btn-small" id="btn-ai-save">Save AI</button>
+                    <button class="p-btn p-btn-ghost p-btn-small" id="btn-ai-test">Test model</button>
+                    <span class="p-status" id="ai-test-status"></span>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- ═══ ACCOUNT WORKSPACE PANEL (overlay, opens on "Enter") ═══ -->
+      <div class="p-workspace" id="workspace" hidden>
+        <!-- Left icon rail: feature tabs (kubai pack icons + tooltips) -->
+        <nav class="ws-rail">
+          <button class="ws-rail-item active" data-tab="work" title="Work (chat)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" data-kfx="home"></svg>
+            <span>Work</span>
+          </button>
+          <button class="ws-rail-item" data-tab="ai" title="AI Management">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" data-kfx="settings"></svg>
+            <span>AI&nbsp;Mgmt</span>
+          </button>
+          <button class="ws-rail-item" data-tab="resume" title="Resume">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" data-kfx="folder"></svg>
+            <span>Resume</span>
+          </button>
+          <button class="ws-rail-item" data-tab="automation" title="Automation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" data-kfx="layers"></svg>
+            <span>Automation</span>
+          </button>
+          <button class="ws-rail-item" data-tab="careers" title="Careers / Vacancies">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" data-kfx="briefcase"></svg>
+            <span>Careers</span>
+          </button>
+          <button class="ws-rail-item" data-tab="storage" title="Storage (saved contexts)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" data-kfx="vault"></svg>
+            <span>Storage</span>
+          </button>
+          <button class="ws-rail-item ws-rail-close" data-action="close" title="Close panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            <span>Close</span>
+          </button>
+        </nav>
+
+        <!-- Main area: tab content + chat + split browser -->
+        <section class="ws-main" id="ws-main">
+          <!-- ══ WORK tab: chat menu + chat + split browser ══ -->
+          <div class="ws-tab" data-tab="work">
+            <!-- Chat menu column (only in Work) -->
+            <aside class="ws-chats">
+              <div class="ws-chats-head">
+                <span class="ws-chats-title">Chats</span>
+                <div class="ws-new-wrap">
+                  <button class="ws-btn-ghost" id="ws-new-chat">+ New</button>
+                  <div class="ws-new-menu" id="ws-new-menu" hidden>
+                    <div class="ws-new-item" data-new="sub">Sub chat (in current main)</div>
+                    <div class="ws-new-item" data-new="main">New main chat (empty context)</div>
+                  </div>
+                </div>
+              </div>
+              <div class="ws-chats-list" id="ws-chats-list"></div>
+            </aside>
+            <div class="ws-chat">
+              <div class="ws-chat-head">
+                <span class="ws-chat-title" id="ws-chat-title">Main</span>
+                <div class="ws-chat-actions">
+                  <button class="ws-btn-ghost ws-split-btn" id="ws-split-btn" title="Open in external browser">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Open browser
+                  </button>
+                  <button class="ws-icon-btn" id="ws-refresh" title="Reload site">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="ws-chat-body" id="ws-chat-body"></div>
+              <div class="ws-chat-wrap">
+                <div class="ws-slash-menu" id="ws-slash-menu" hidden></div>
+                <div class="ws-chat-input">
+                  <input class="ws-input" id="ws-chat-input" placeholder="Message…  ( / для команд)">
+                  <button class="ws-btn-primary" id="ws-send">Send</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Split browser pane (placeholder status; site opens in a separate Playwright window) -->
+            <div class="ws-browser" id="ws-browser" hidden>
+              <div class="ws-browser-bar">
+                <span class="ws-browser-url" id="ws-browser-url">https://hh.ru</span>
+                <div class="ws-browser-actions">
+                  <button class="ws-btn-ghost ws-split-btn" id="ws-split-btn-2">Split</button>
+                  <button class="ws-icon-btn" id="ws-close-site" title="Close site window">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="ws-browser-body" id="ws-browser-body">
+                <div class="ws-browser-hint" id="ws-browser-hint">Site opens in a separate browser window with your account cookies.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ AI MGMT tab: orchestrators / agents / skills data ══ -->
+          <div class="ws-tab" data-tab="ai" hidden>
+            <div class="ws-tab-head">
+              <span class="ws-tab-label">AI Management</span>
+            </div>
+            <div class="ws-tab-body" id="ws-ai-body">
+              <div class="ws-ai-tabs">
+                <button class="ws-ai-tab active" data-aitab="orchestrator">Orchestrator</button>
+                <button class="ws-ai-tab" data-aitab="agents">Agents</button>
+                <button class="ws-ai-tab" data-aitab="skills">Skills</button>
+              </div>
+
+              <div class="ws-ai-pane" data-aitab="orchestrator">
+                <div class="ws-ai-card">
+                  <h4>Orchestrators</h4>
+                  <p class="ws-ai-hint">Task queue, agent routing and step budget.</p>
+                  <input class="ws-input ws-search" id="wb-orch-search" placeholder="Search orchestrators…" data-kind="orchestrators">
+                  <div class="ws-add-row">
+                    <input class="ws-input" id="wb-orch-name" placeholder="Name">
+                    <input class="ws-input" id="wb-orch-body" placeholder="Definition (body)">
+                    <button class="ws-btn-primary" id="wb-orch-add">Add</button>
+                  </div>
+                  <div class="ws-item-list" id="wb-list-orchestrators"></div>
+                </div>
+              </div>
+
+              <div class="ws-ai-pane" data-aitab="agents" hidden>
+                <div class="ws-ai-card">
+                  <h4>Agents</h4>
+                  <p class="ws-ai-hint">Each agent: name + description + its own system prompt. The orchestrator can call an agent with a task.</p>
+                  <input class="ws-input ws-search" id="wb-agent-search" placeholder="Search agents…" data-kind="agents">
+                  <div class="ws-add-row">
+                    <input class="ws-input" id="wb-agent-name" placeholder="Name">
+                    <input class="ws-input" id="wb-agent-body" placeholder="Description (what this agent does)">
+                    <input class="ws-input" id="wb-agent-sp" placeholder="System prompt (optional)">
+                    <button class="ws-btn-primary" id="wb-agent-add">Add</button>
+                  </div>
+                  <div class="ws-item-list" id="wb-list-agents"></div>
+                </div>
+              </div>
+
+              <div class="ws-ai-pane" data-aitab="skills" hidden>
+                <div class="ws-ai-card">
+                  <h4>Skills</h4>
+                  <p class="ws-ai-hint">Reusable capabilities the agents can call. Pick the kind — it decides which Playwright action runs.</p>
+                  <input class="ws-input ws-search" id="wb-skill-search" placeholder="Search skills…" data-kind="skills">
+                  <div class="ws-add-row">
+                    <input class="ws-input" id="wb-skill-name" placeholder="Name">
+                    <input class="ws-input" id="wb-skill-body" placeholder="Description">
+                    <select class="ws-input" id="wb-skill-kind">
+                      <option value="read_page">read_page</option>
+                      <option value="screenshot">screenshot</option>
+                      <option value="click">click</option>
+                      <option value="fill">fill</option>
+                      <option value="navigate">navigate</option>
+                      <option value="extract">extract</option>
+                      <option value="list">list</option>
+                    </select>
+                    <button class="ws-btn-primary" id="wb-skill-add">Add</button>
+                  </div>
+                  <div class="ws-item-list" id="wb-list-skills"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ STORAGE tab: sub-tabs for Contexts / Resumes / Scans ══ -->
+          <div class="ws-tab" data-tab="storage" hidden>
+            <div class="ws-tab-head"><span class="ws-tab-label">Storage</span></div>
+            <div class="ws-tab-body">
+              <div class="ws-careers-subtabs" id="ws-storage-subtabs">
+                <button class="ws-careers-subtab active" data-storage-subtab="contexts">Contexts</button>
+                <button class="ws-careers-subtab" data-storage-subtab="resumes">Resumes</button>
+                <button class="ws-careers-subtab" data-storage-subtab="scans">Scans</button>
+              </div>
+
+              <div class="ws-careers-subpane" id="ws-storage-pane-contexts">
+                <div class="ws-ai-card">
+                  <h4>Saved contexts</h4>
+                  <p class="ws-ai-hint">Every /save stores a full copy of the latest user message + AI reply. /clear save {id} removes one. Saved contexts are injected into new Main chats automatically.</p>
+                  <div class="ws-item-list" id="ws-storage-list"></div>
+                </div>
+              </div>
+
+              <div class="ws-careers-subpane" id="ws-storage-pane-resumes" hidden>
+                <div class="ws-ai-card">
+                  <h4>Resumes</h4>
+                  <p class="ws-ai-hint">All saved resumes for this account. Manage, edit or delete them here.</p>
+                  <div class="ws-item-list" id="ws-storage-resumes"></div>
+                </div>
+              </div>
+
+              <div class="ws-careers-subpane" id="ws-storage-pane-scans" hidden>
+                <div class="ws-ai-card">
+                  <h4>Scans</h4>
+                  <p class="ws-ai-hint">All career scan runs for this account. Click a scan to view its collected vacancies, ratings, and apply.</p>
+                  <div class="ws-item-list" id="ws-storage-scans"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ CAREERS tab (vacancy scanner + rate vacancies) ══ -->
+          <div class="ws-tab" data-tab="careers" hidden>
+            <div class="ws-tab-head"><span class="ws-tab-label">Careers</span></div>
+            <div class="ws-tab-body">
+              <!-- Sub-tabs: Vacancy Scanner / Rate Vacancies -->
+              <div class="ws-careers-subtabs" id="ws-careers-subtabs">
+                <button class="ws-careers-subtab active" data-subtab="scanner" id="ws-careers-subtab-scanner">Vacancy Scanner</button>
+                <button class="ws-careers-subtab" data-subtab="rate" id="ws-careers-subtab-rate">Rate Vacancies</button>
+                <button class="ws-careers-subtab" data-subtab="skilgaps" id="ws-careers-subtab-skilgaps">Skill Gaps</button>
+              </div>
+
+              <!-- Sub-pane: Vacancy Scanner (cards 1-2) -->
+              <div class="ws-careers-subpane" id="ws-careers-pane-scanner">
+                <div class="ws-ai-card">
+                  <h4>Vacancy Scanner</h4>
+                  <p class="ws-ai-hint">Each resume has its own scan area. Start a scan on a resume — the AI finds the search box, builds the filtered search URL, pages through results and collects vacancies. New runs dedupe against previous scans of the same resume. Filters below (remote only, city, salary ≥ X or unspecified, max age in days, max applicants) are applied to both search queries and saved results; vacancy date and applicant count are read from each vacancy page. The scan builds queries from the exact role + every hard skill in the resume (synonyms, combinations, adjacent roles included) and exhaustively extracts all cards from every results page — hh.ru embeds 50 cards per page and the scanner follows all pages until results end. Limit 0 = no cap: every query is run to the last page.</p>
+                  <div class="ws-careers-tabs" id="ws-careers-tabs"></div>
+                  <div class="ws-careers-toolbar" id="ws-careers-toolbar" hidden>
+                    <input class="ws-input" id="ws-careers-url" placeholder="Site URL — auto from account if empty" />
+                    <label class="ws-rate-limit-label"><span>Limit</span><input type="number" class="ws-input ws-rate-limit-input" id="ws-careers-limit" value="0" min="0" max="100000" title="0 = unlimited — every query and page is scanned" /></label>
+                    <button class="ws-btn-primary" id="ws-careers-scan">Start scan</button>
+                    <button class="ws-btn-ghost" id="ws-careers-cancel" disabled>Cancel</button>
+                    <button class="ws-btn-ghost" id="ws-careers-clear" title="Delete all saved vacancies for this resume">Clear scans</button>
+                  </div>
+                  <div class="ws-careers-filters" id="ws-scan-filters"></div>
+                  <div class="ws-careers-status" id="ws-careers-status"></div>
+                </div>
+                <div class="ws-ai-card">
+                  <h4>Collected Vacancies</h4>
+                  <p class="ws-ai-hint">All vacancies for the selected resume. Rated items sort to the top.</p>
+                  <div class="ws-careers-filters ws-careers-list-filters" id="ws-list-filters"></div>
+                  <div class="ws-item-list" id="ws-careers-list"></div>
+                </div>
+              </div>
+
+              <!-- Sub-pane: Rate Vacancies (cards 3-4) -->
+              <div class="ws-careers-subpane" id="ws-careers-pane-rate" hidden>
+                <div class="ws-ai-card">
+                  <h4>Rate Vacancies</h4>
+                  <p class="ws-ai-hint">Structured rating: vacancy fields + full cleaned description vs your resume. Strict rubric — 4 criteria × 25 (skills / experience / industry / location-format-salary); 2 independent LLM runs averaged; total = sum of averaged criteria. A row is left unrated if validation fails. Higher scores bubble to the top.</p>
+                  <div class="ws-rate-toolbar">
+                    <label class="ws-rate-limit-label"><span>Limit</span><input type="number" class="ws-input ws-rate-limit-input" id="ws-rate-limit" value="0" min="0" max="100" /></label>
+                    <button class="ws-btn-primary" id="ws-rate-start">Rate vacancies</button>
+                    <button class="ws-btn-ghost" id="ws-rate-cancel" disabled>Cancel</button>
+                    <button class="ws-btn-ghost" id="ws-enrich-start" title="Open top-N vacancies that lack details and fill in responsibilities / requirements from the full page">Enrich details</button>
+                  </div>
+                  <div class="ws-careers-status" id="ws-rate-status"></div>
+                  <div class="ws-careers-status" id="ws-enrich-status"></div>
+                </div>
+                <div class="ws-ai-card">
+                  <h4>Rated Vacancies</h4>
+                  <p class="ws-ai-hint">Vacancies that have been scored. Sorted by rating descending. Expand a card to see the 4 sub-scores, verdict and reasoning from both runs.</p>
+                  <div class="ws-careers-filters ws-careers-list-filters" id="ws-rated-filters"></div>
+                  <div class="ws-item-list" id="ws-rated-list"></div>
+                </div>
+              </div>
+
+              <!-- Sub-pane: Skill Gaps (comparison of rated skills vs resume + advice) -->
+              <div class="ws-careers-subpane" id="ws-careers-pane-skilgaps" hidden>
+                <div class="ws-ai-card">
+                  <h4>Skill Gaps</h4>
+                  <p class="ws-ai-hint">Unique skills extracted from all rated vacancies compared against your resume. The AI tells you what's missing and what to add to maximise your approval rate.</p>
+                  <div class="ws-careers-tabs" id="ws-skilgaps-tabs"></div>
+                  <div id="ws-skill-gaps-controls" style="display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap;">
+                    <label for="ws-skillgaps-scan-select" style="font-size:12px;color:var(--color-text-muted);white-space:nowrap;">Source scan:</label>
+                    <select id="ws-skillgaps-scan-select" style="flex:1;min-width:200px;max-width:360px;font-size:13px;padding:5px 10px;border-radius:8px;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border);">
+                      <option value="">All scans (this resume)</option>
+                    </select>
+                    <button id="ws-skillgaps-run" class="ws-btn-primary">Generate</button>
+                  </div>
+                  <div id="ws-skill-gaps-body"></div>
+                </div>
+              </div>
+            </div>
+            <div class="ws-modal" id="ws-cover-letter-modal" hidden>
+              <div class="ws-modal-card">
+                <div class="ws-modal-head">
+                  <span class="ws-modal-title">Cover letter</span>
+                  <button class="ws-modal-close" id="ws-cover-letter-close">&times;</button>
+                </div>
+                <div class="ws-modal-body">
+                  <p class="ws-ai-hint">LLM-drafted letter from this vacancy + your resume. Edit it, then submit the application.</p>
+                  <textarea class="ws-input ws-cover-letter-textarea" id="ws-cover-letter-body" rows="14"></textarea>
+                  <div class="ws-cover-letter-actions">
+                    <button class="ws-btn-primary" id="ws-cover-letter-submit">Submit application</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ══ EMPTY placeholder tabs (no chat) ══ -->
+          <div class="ws-tab" data-tab="resume" hidden>
+            <div class="ws-tab-head"><span class="ws-tab-label">Resume</span></div>
+            <div class="ws-tab-body">
+              <div class="ws-ai-card">
+                <h4>Resume</h4>
+                <p class="ws-ai-hint">Add a resume by URL — the page is fetched with your account cookies and its text is saved. Every saved resume is automatically part of the AI context in all chats (main + sub). Edit or delete a card and the context updates instantly.</p>
+                <div class="ws-resume-toolbar">
+                  <input class="ws-input" id="ws-resume-url" placeholder="Resume URL (e.g. https://hh.ru/resume/abc123)" />
+                  <button class="ws-btn-ghost" id="ws-resume-fetch" title="Fetch a specific resume by URL">Add from URL</button>
+                  <button class="ws-btn-ghost" id="ws-resume-auto" title="Auto-detect all resumes on your site profile using account cookies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" class="ws-btn-icon"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg> Auto-load my resumes</button>
+                  <button class="ws-btn-ghost" id="ws-resume-add-file">+ Add file</button>
+                  <input type="file" id="ws-resume-file-input" accept=".pdf,.docx,.doc,.txt,.md" hidden multiple />
+                  <button class="ws-btn-primary" id="ws-resume-ask-ai">Don&#39;t have a resume? Ask AI</button>
+                </div>
+                <div class="ws-resume-status" id="ws-resume-auto-status" hidden></div>
+                <div class="ws-item-list" id="ws-resume-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ Resume AI test modal ══ -->
+          <div class="ws-modal" id="ws-resume-test-modal" hidden>
+            <div class="ws-modal-card">
+              <div class="ws-modal-head">
+                <span class="ws-modal-title">Resume AI Test</span>
+                <button class="ws-modal-close" id="ws-rtest-close">&times;</button>
+              </div>
+              <div class="ws-modal-body" id="ws-rtest-body">
+                <!-- mode picker (initial) -->
+                <div id="ws-rtest-modes">
+                  <p class="ws-ai-hint">Pick a depth. The AI will interview you and then draft a resume.</p>
+                  <div class="ws-rtest-modes">
+                    <button class="ws-btn-ghost ws-rtest-mode" data-mode="compressed">Compressed <span class="ws-rtest-mode-range">10&ndash;20 q</span></button>
+                    <button class="ws-btn-ghost ws-rtest-mode" data-mode="standard">Standard <span class="ws-rtest-mode-range">20&ndash;40 q</span></button>
+                    <button class="ws-btn-ghost ws-rtest-mode" data-mode="deep">Deep <span class="ws-rtest-mode-range">40&ndash;80 q</span></button>
+                  </div>
+                  <div class="ws-rtest-langs">
+                    <label class="ws-rtest-lang">
+                      <span>Interview language</span>
+                      <select class="ws-input" id="ws-rtest-chat-lang">
+                        <option value="auto">Auto (my language)</option>
+                        <option value="RU">Russian</option>
+                        <option value="EN">English</option>
+                        <option value="DE">German</option>
+                        <option value="ES">Spanish</option>
+                      </select>
+                    </label>
+                    <label class="ws-rtest-lang">
+                      <span>Resume language</span>
+                      <select class="ws-input" id="ws-rtest-resume-lang">
+                        <option value="EN">English</option>
+                        <option value="RU">Russian</option>
+                        <option value="DE">German</option>
+                        <option value="ES">Spanish</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+                <!-- interview -->
+                <div id="ws-rtest-quiz" hidden>
+                  <div class="ws-rtest-progress">
+                    <span id="ws-rtest-qnum">Q1</span>
+                    <div class="ws-rtest-progress-bar"><div id="ws-rtest-progress-fill" style="width:0%"></div></div>
+                  </div>
+                  <div class="ws-rtest-log" id="ws-rtest-log"></div>
+                  <div class="ws-rtest-answer">
+                    <textarea class="ws-input" id="ws-rtest-answer" rows="3" placeholder="Your answer…"></textarea>
+                    <div class="ws-rtest-answer-row">
+                      <button class="ws-btn-primary" id="ws-rtest-send">Send</button>
+                      <button class="ws-btn-ghost" id="ws-rtest-abort">Abort</button>
+                    </div>
+                  </div>
+                </div>
+                <!-- draft -->
+                <div id="ws-rtest-draft" hidden>
+                  <p class="ws-ai-hint">Review the draft. You can edit it, then save.</p>
+                  <input class="ws-input" id="ws-rtest-draft-title" placeholder="Resume title" />
+                  <textarea class="ws-input" id="ws-rtest-draft-content" rows="12" placeholder="Resume content"></textarea>
+                  <div class="ws-rtest-draft-actions">
+                    <button class="ws-btn-primary" id="ws-rtest-save">Save resume</button>
+                    <button class="ws-btn-ghost" id="ws-rtest-discard">Discard</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ Confirm dialog (styled; replaces native window.confirm) — workspace-level so it shows on ANY tab ══ -->
+          <div class="ws-modal ws-confirm-modal" id="ws-confirm-modal" hidden>
+            <div class="ws-modal-card">
+              <div class="ws-modal-head">
+                <span class="ws-modal-title" id="ws-confirm-title">Confirm</span>
+                <button class="ws-modal-close" id="ws-confirm-close">&times;</button>
+              </div>
+              <div class="ws-modal-body">
+                <p class="ws-confirm-text" id="ws-confirm-text"></p>
+                <div class="ws-confirm-actions">
+                  <button class="ws-confirm-cancel" id="ws-confirm-cancel">Cancel</button>
+                  <button class="ws-confirm-ok" id="ws-confirm-ok">OK</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ws-tab" data-tab="automation" hidden>
+            <div class="ws-tab-head"><span class="ws-tab-label">Automation</span></div>
+            <div class="ws-tab-body">
+              <div class="ws-careers-subtabs" id="ws-automation-subtabs">
+                <button class="ws-careers-subtab active" data-autom-subtab="chats" id="ws-automation-subtab-chats">Chat Check</button>
+                <button class="ws-careers-subtab" data-autom-subtab="autoscan" id="ws-automation-subtab-autoscan">Auto Scan</button>
+              </div>
+              <div class="ws-careers-subpane" id="ws-automation-pane-chats">
+                <div class="ws-ai-card">
+                  <h4>Chat Check</h4>
+                  <p class="ws-ai-hint">Opens the account's chat page and collects conversation stats — total dialogs, unread, interviews, rejections. Click a stat to filter the dialog list. Deterministic hh.ru adapter, LLM fallback for other sites.</p>
+                  <div class="ws-careers-toolbar">
+                    <button class="ws-btn-primary" id="ws-automation-check">Check chats</button>
+                    <button class="ws-btn-ghost" id="ws-automation-cancel" disabled>Cancel</button>
+                    <button class="ws-btn-ghost" id="ws-automation-recheck" disabled title="Re-run with same settings">Re-check</button>
+                  </div>
+                  <div class="ws-automation-controls">
+                    <label class="ws-automation-tg-toggle" title="Notify Telegram bot about new chat messages">
+                      <input type="checkbox" id="ws-automation-tg-notify">
+                      <span>TG notify</span>
+                    </label>
+                    <label class="ws-automation-autocheck">
+                      <span>Auto-check every</span>
+                      <span class="ws-num"><button type="button" class="ws-num-btn ws-num-dn" data-target="ws-automation-interval" data-delta="-1" aria-label="decrease"></button><input type="number" id="ws-automation-interval" class="ws-num-input" min="1" max="1440" value="30"><button type="button" class="ws-num-btn ws-num-up" data-target="ws-automation-interval" data-delta="1" aria-label="increase"></button></span>
+                      <span>min</span>
+                    </label>
+                    <label class="ws-automation-autocheck" title="Re-check on this interval when the Automation tab is open">
+                      <input type="checkbox" id="ws-automation-auto-toggle">
+                      <span>Auto</span>
+                    </label>
+                  </div>
+                  <div class="ws-careers-status" id="ws-automation-status"></div>
+                  <div id="ws-automation-results" hidden>
+                    <div class="ws-automation-stats" id="ws-automation-stats"></div>
+                    <div class="ws-automation-dialogs" id="ws-automation-dialogs"></div>
+                    <div class="ws-automation-reply-all">
+                      <button class="ws-btn-ghost ws-automation-replyall-btn" id="ws-automation-replyall" disabled>
+                        Reply to all unread / silent chats
+                      </button>
+                      <span class="ws-automation-replyall-note" id="ws-automation-replyall-note"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="ws-careers-subpane" id="ws-automation-pane-autoscan" hidden>
+                <div class="ws-ai-card">
+                  <h4>Auto Scan Pipeline</h4>
+                  <p class="ws-ai-hint">Full pipeline: extract resumes → scan site → rate vacancies → skill-gap analysis → apply to top-rated → optional TG report. Repeatable on a timer.</p>
+                  <div class="ws-auto-scan-form">
+
+                     <!-- Group 1: Source -->
+                     <div class="ws-auto-scan-group">
+                       <div class="ws-auto-scan-group-title">1 &middot; Source</div>
+                       <label class="ws-auto-scan-field">
+                         <span class="ws-auto-scan-field-label" title="Which saved resume the scan and rating are based on. 'Auto' picks the most recent one for this account.">Resume to scan</span>
+                         <select id="ws-auto-scan-resume" class="ws-select"><option value="">Auto (first)</option></select>
+                         <span class="ws-auto-scan-field-desc">Pick the saved resume the pipeline works on. "Auto" uses the newest one.</span>
+                       </label>
+                     </div>
+
+                     <!-- Group 2: Scan -->
+                     <div class="ws-auto-scan-group">
+                       <div class="ws-auto-scan-group-title">2 &middot; Scan</div>
+                       <div class="ws-auto-scan-row">
+                         <label class="ws-auto-scan-field">
+                           <span class="ws-auto-scan-field-label" title="How many vacancies to collect per scan round.">Max vacancies</span>
+                           <span class="ws-num"><button type="button" class="ws-num-btn ws-num-dn" data-target="ws-auto-scan-maxjobs" data-delta="-1" aria-label="decrease"></button><input type="number" id="ws-auto-scan-maxjobs" class="ws-num-input" min="1" max="200" value="30"><button type="button" class="ws-num-btn ws-num-up" data-target="ws-auto-scan-maxjobs" data-delta="1" aria-label="increase"></button></span>
+                           <span class="ws-auto-scan-field-desc">Cap on how many vacancies each scan round collects from the site.</span>
+                         </label>
+                         <label class="ws-auto-scan-field">
+                           <span class="ws-auto-scan-field-label" title="How many of the collected vacancies to rate with the AI.">Rate top N</span>
+                           <span class="ws-num"><button type="button" class="ws-num-btn ws-num-dn" data-target="ws-auto-scan-ratelimit" data-delta="-1" aria-label="decrease"></button><input type="number" id="ws-auto-scan-ratelimit" class="ws-num-input" min="1" max="20" value="10"><button type="button" class="ws-num-btn ws-num-up" data-target="ws-auto-scan-ratelimit" data-delta="1" aria-label="increase"></button></span>
+                           <span class="ws-auto-scan-field-desc">AI scores this many of the best-matching vacancies (1&ndash;20).</span>
+                         </label>
+                       </div>
+                     </div>
+
+                     <!-- Group 3: Applications -->
+                     <div class="ws-auto-scan-group">
+                       <div class="ws-auto-scan-group-title">3 &middot; Applications</div>
+                       <div class="ws-auto-scan-row">
+                         <label class="ws-auto-scan-field">
+                           <span class="ws-auto-scan-field-label" title="How many top-rated vacancies to apply to. 0 skips applying entirely.">Apply to top</span>
+                           <span class="ws-num"><button type="button" class="ws-num-btn ws-num-dn" data-target="ws-auto-scan-applycount" data-delta="-1" aria-label="decrease"></button><input type="number" id="ws-auto-scan-applycount" class="ws-num-input" min="0" max="50" value="3"><button type="button" class="ws-num-btn ws-num-up" data-target="ws-auto-scan-applycount" data-delta="1" aria-label="increase"></button></span>
+                           <span class="ws-auto-scan-field-desc">Send applications to this many top-rated jobs. Set 0 to skip.</span>
+                         </label>
+                         <label class="ws-auto-scan-check">
+                           <input type="checkbox" id="ws-auto-scan-cover" checked>
+                           <span class="ws-auto-scan-check-label" title="Generate and attach an AI cover letter to each application.">+ cover letter</span>
+                         </label>
+                       </div>
+                     </div>
+
+                     <!-- Group 4: Repeat / schedule -->
+                     <div class="ws-auto-scan-group">
+                       <div class="ws-auto-scan-group-title">4 &middot; Repeat &amp; schedule</div>
+                       <div class="ws-auto-scan-row">
+                         <label class="ws-auto-scan-field">
+                           <span class="ws-auto-scan-field-label" title="How many times to re-run the whole pipeline.">Repeat</span>
+                           <span class="ws-num"><button type="button" class="ws-num-btn ws-num-dn" data-target="ws-auto-scan-repeat" data-delta="-1" aria-label="decrease"></button><input type="number" id="ws-auto-scan-repeat" class="ws-num-input" min="1" max="20" value="1"><button type="button" class="ws-num-btn ws-num-up" data-target="ws-auto-scan-repeat" data-delta="1" aria-label="increase"></button></span>
+                           <span class="ws-auto-scan-field-desc">Run the full pipeline this many times.</span>
+                         </label>
+                         <label class="ws-auto-scan-field">
+                           <span class="ws-auto-scan-field-label" title="Pause between repeats, in minutes.">Interval (min)</span>
+                           <span class="ws-num"><button type="button" class="ws-num-btn ws-num-dn" data-target="ws-auto-scan-interval" data-delta="-1" aria-label="decrease"></button><input type="number" id="ws-auto-scan-interval" class="ws-num-input" min="0" max="1440" value="60"><button type="button" class="ws-num-btn ws-num-up" data-target="ws-auto-scan-interval" data-delta="1" aria-label="increase"></button></span>
+                           <span class="ws-auto-scan-field-desc">Wait this long between repeats (0 = back to back).</span>
+                         </label>
+                       </div>
+                     </div>
+
+                     <!-- Group 5: Notification -->
+                     <div class="ws-auto-scan-group">
+                       <div class="ws-auto-scan-group-title">5 &middot; Notification</div>
+                       <label class="ws-auto-scan-check ws-auto-scan-notify">
+                         <input type="checkbox" id="ws-auto-scan-tg">
+                         <span class="ws-auto-scan-check-label" title="Send a detailed completion report to your Telegram bot when the pipeline finishes.">TG report after completion</span>
+                         <span class="ws-auto-scan-field-desc">Push a detailed summary (jobs rated, applications sent) to your Telegram bot when done.</span>
+                       </label>
+                     </div>
+
+                     <div class="ws-careers-toolbar">
+                       <button class="ws-btn-primary" id="ws-auto-scan-start">Run Auto Scan</button>
+                       <button class="ws-btn-ghost" id="ws-auto-scan-cancel" disabled>Cancel</button>
+                     </div>
+                   </div>
+                  <div class="ws-careers-status" id="ws-auto-scan-status"></div>
+                  <div id="ws-auto-scan-results" hidden>
+                    <div class="ws-auto-scan-results-body" id="ws-auto-scan-results-body"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ws-tab" data-tab="settings" hidden>
+            <div class="ws-tab-head"><span class="ws-tab-label">Settings</span></div>
+            <div class="ws-tab-body"><div class="ws-ai-card"><h4>Settings</h4><p class="ws-ai-hint">Nothing here yet.</p></div></div>
+          </div>
+        </section>
+      </div>
+
+      <script src="icons.js?v=20261217a"></script>
+      <script src="app.js?v=20261217a"></script>
+    </body>
+    </html>

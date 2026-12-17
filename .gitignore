@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+*.db
+.key
+config.json
+port
+token
+backend.log
+.pyarmor/
+build/
+dist/
+*.spec
