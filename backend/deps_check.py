@@ -11,6 +11,17 @@ import subprocess
 import sys
 import time
 
+# CREATE_NO_WINDOW flag for Windows — prevents console flash from
+# subprocess calls (pip install, playwright install).
+_CREATE_NO_WINDOW = 0x0800_0000 if sys.platform == "win32" else 0
+
+
+def _subprocess_kwargs() -> dict:
+    """Extra kwargs for subprocess.run to suppress console windows on Windows."""
+    if sys.platform == "win32":
+        return {"creationflags": _CREATE_NO_WINDOW}
+    return {}
+
 # (module_name, pip_package_name) — pip name may differ from import name.
 REQUIRED = [
     ("fastapi", "fastapi"),
@@ -28,13 +39,15 @@ def _log(msg: str) -> None:
     print(f"[deps] {msg}", file=sys.stderr, flush=True)
 
 
-def _pip_install(pkg: str) -> bool:
-    """Run pip install for a single package. Returns True on success."""
+def _pip_install_all(pkgs: list[str]) -> bool:
+    """Run a single pip install for ALL packages at once. Returns True on success."""
+    if not pkgs:
+        return True
     try:
-        r = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--quiet", pkg],
-            capture_output=True, text=True, timeout=120,
-        )
+        # --quiet: minimal output.  --no-input: never prompt.
+        cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--no-input"]
+        cmd.extend(pkgs)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, **_subprocess_kwargs())
         if r.returncode == 0:
             _log(f"installed {pkg}")
             return True
@@ -46,32 +59,33 @@ def _pip_install(pkg: str) -> bool:
 
 
 def ensure_deps() -> list[str]:
-    """Check all required packages; install missing ones.
-
-    Returns a list of packages that could NOT be installed (empty = all OK).
-    """
-    missing: list[str] = []
+    """Check all required packages; install missing ones in a single pip call."""
+    missing_pip_names: list[str] = []
     for module_name, pip_name in REQUIRED:
         try:
             importlib.import_module(module_name)
         except ImportError:
-            _log(f"{module_name} not found — installing {pip_name} …")
-            if _pip_install(pip_name):
-                # Invalidate cached import so the new module is found.
-                try:
-                    importlib.invalidate_caches()
-                    importlib.import_module(module_name)
-                except ImportError:
-                    missing.append(pip_name)
-                    _log(f"still missing after install: {pip_name}")
-            else:
-                missing.append(pip_name)
+            missing_pip_names.append(pip_name)
 
-    if missing:
-        _log(f"WARNING: {len(missing)} package(s) unavailable: {', '.join(missing)}")
+    if missing_pip_names:
+        _log(f"installing {len(missing_pip_names)} packages: {', '.join(missing_pip_names)} …")
+        if not _pip_install_all(missing_pip_names):
+            return missing_pip_names
+
+    # Re-check after install — invalidate import caches.
+    importlib.invalidate_caches()
+    still_missing: list[str] = []
+    for module_name, pip_name in REQUIRED:
+        try:
+            importlib.import_module(module_name)
+        except ImportError:
+            still_missing.append(pip_name)
+
+    if still_missing:
+        _log(f"WARNING: {len(still_missing)} package(s) unavailable: {', '.join(still_missing)}")
     else:
         _log("all dependencies OK")
-    return missing
+    return still_missing
 
 
 def ensure_playwright_browsers() -> None:
@@ -97,7 +111,7 @@ def ensure_playwright_browsers() -> None:
         try:
             r = subprocess.run(
                 [sys.executable, "-m", "playwright", "install", "chromium"],
-                capture_output=True, text=True, timeout=300,
+                capture_output=True, text=True, timeout=300, **_subprocess_kwargs(),
             )
             if r.returncode == 0:
                 _log("playwright chromium installed")
