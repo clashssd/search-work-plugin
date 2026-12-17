@@ -937,28 +937,38 @@
 
           let timer = null;
           let started = Date.now();
+          // Hard cap: the banner MUST NOT stick forever even if the backend
+          // misreports. After 120 s we hide it unconditionally (the plugin is
+          // already usable — pip is the only blocking phase, and it finishes
+          // fast; Chromium downloads silently in the background).
+          const BANNER_CAP_MS = 120000;
 
           function tick() {
+            // Unconditional safety: past the cap, hide and stop.
+            if (Date.now() - started > BANNER_CAP_MS) {
+              banner.hidden = true;
+              if (timer) { clearTimeout(timer); timer = null; }
+              return;
+            }
             fetch(base + '/api/deps-status', { cache: 'no-store' })
               .then(r => r.json())
               .then(s => {
-                const missingCount = (s.missing || []).length;
-                // Hide the banner the moment packages are ready — the plugin
-                // is fully usable at that point. Only keep it up while pip is
-                // still installing missing packages (phase === 'pip'), or if
-                // something is reported missing / errored. The Chromium
-                // browser download (phase === 'browser') no longer blocks the
-                // banner: it finishes silently in the background.
-                const pipActive = (s.phase === 'pip') || (s.installing && missingCount > 0);
-                if (pipActive || s.phase === 'error') {
+                // Only keep the banner up while pip is genuinely installing
+                // missing packages (phase === 'pip'). The Chromium download
+                // (phase === 'browser') no longer blocks it — the plugin is
+                // fully usable once packages are ready.
+                const pipActive = s.phase === 'pip';
+                if (pipActive) {
                   banner.hidden = false;
                   const sec = Math.round((Date.now() - started) / 1000);
-                  if (s.phase === 'error') {
-                    text.textContent = `Ошибка установки зависимостей: ${s.last_error || 'см. backend.log'}`;
-                  } else {
-                    text.textContent = `Устанавливаем зависимости… ${sec} с`;
-                  }
+                  text.textContent = `Устанавливаем зависимости… ${sec} с`;
+                } else if (s.phase === 'error') {
+                  // Surface the real error, but still auto-hide after the cap
+                  // so it can't block the UI forever.
+                  banner.hidden = false;
+                  text.textContent = `Ошибка установки: ${(s.last_error || 'см. backend.log').slice(0, 80)}`;
                 } else {
+                  // phase idle / browser / ready → hide.
                   banner.hidden = true;
                   if (timer) { clearTimeout(timer); timer = null; }
                   return; // stop polling
@@ -966,8 +976,9 @@
                 timer = setTimeout(tick, 1500);
               })
               .catch(() => {
-                // Server not up yet — retry soon.
-                timer = setTimeout(tick, 800);
+                // Server not up yet OR fetch failed — brief retry. If the
+                // server is genuinely down we'll hit the cap and hide.
+                timer = setTimeout(tick, 1000);
               });
           }
           tick();
