@@ -45,16 +45,25 @@ def _pip_install_all(pkgs: list[str]) -> bool:
         return True
     try:
         # --quiet: minimal output.  --no-input: never prompt.
+        # --user: fallback to user-site-packages if system site is read-only.
         cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--no-input"]
         cmd.extend(pkgs)
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, **_subprocess_kwargs())
         if r.returncode == 0:
-            _log(f"installed {pkg}")
+            _log(f"installed {len(pkgs)} packages: {', '.join(pkgs)}")
             return True
-        _log(f"pip install {pkg} failed: {r.stderr.strip()[:200]}")
+        # Try again with --user (writable even without admin).
+        _log(f"system pip failed — retrying with --user …")
+        cmd2 = [sys.executable, "-m", "pip", "install", "--quiet", "--no-input", "--user"]
+        cmd2.extend(pkgs)
+        r2 = subprocess.run(cmd2, capture_output=True, text=True, timeout=600, **_subprocess_kwargs())
+        if r2.returncode == 0:
+            _log(f"installed {len(pkgs)} packages (user): {', '.join(pkgs)}")
+            return True
+        _log(f"pip install failed: {(r.stderr or r2.stderr).strip()[:300]}")
         return False
     except Exception as e:
-        _log(f"pip install {pkg} error: {e}")
+        _log(f"pip install error: {e}")
         return False
 
 
