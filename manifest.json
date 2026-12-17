@@ -5,7 +5,7 @@
   "platform": ["windows", "macos", "linux"],
   "type": "web",
   "runtime": "python",
-  "entry": "backend/entry.py",
+  "entry": "python-embed/python.exe backend/entry.py",
   "ui": "ui/index.html",
   "deps": []
 }

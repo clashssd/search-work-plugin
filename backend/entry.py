@@ -2,18 +2,25 @@
 """Search Work — entry point.
 
 The hub manifest points at THIS file (`python backend/entry.py`).
-It is intentionally a thin, NON-BLOCKING shim:
+The hub's process.rs picks the interpreter via a fallback chain
+(system python → python3 → embedded → hub-provisioned portable).
 
-  1. Print a startup banner (interpreter + platform) to stderr.
-  2. Verify that all required modules are importable. This is a
-     cheap, in-process check — NO pip, NO network, returns in <50 ms.
-  3. Hand off to main.py, which starts the FastAPI server immediately
+This script is intentionally a thin, NON-BLOCKING shim:
+
+  1. If we're not running under the embedded runtime already, re-exec
+     into `python-embed/python.exe` when it exists. This guarantees
+     the backend uses the isolated, pre-bundled runtime even when a
+     system Python is present (consistent deps, no admin, no PEP 668
+     breakage on newer Pythons).
+  2. Print a startup banner (interpreter + platform) to stderr.
+  3. Verify that all required modules are importable (cheap check, <50 ms).
+  4. Hand off to main.py, which starts the FastAPI server immediately
      and runs pip / playwright installation in a BACKGROUND thread.
 
 The background-install design is what makes the plugin usable on a
 clean device: the hub UI polls the `port` file for readiness, and
-main() writes it within ~1-2 s even while 8 packages + Chromium are
-still downloading in the background.
+main() writes it within ~1-2 s even while Chromium is still
+downloading in the background.
 """
 import os
 import sys
@@ -24,6 +31,29 @@ import traceback
 _backend_dir = os.path.dirname(os.path.abspath(__file__))
 if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
+
+# ── Embedded Python bootstrap ──────────────────────────────────
+# The ZIP ships a bundled `python-embed/` (Windows embedded Python 3.11 +
+# all 8 third-party deps pre-installed in Lib/site-packages). If it's
+# present and we're NOT already running under it, re-exec THIS script
+# under that interpreter so the whole backend runs in an isolated
+# environment that doesn't depend on the user's system Python.
+#
+# If the embedded runtime is missing (e.g. the user is on macOS/Linux
+# or the ZIP is stripped), we fall back to the current interpreter
+# and let deps_check's background thread pip-install whatever's missing.
+_EMBED = os.path.normpath(os.path.join(_backend_dir, "..", "python-embed", "python.exe"))
+
+
+def _maybe_switch_to_embedded() -> None:
+    """If python-embed/python.exe exists and we're not under it, re-exec."""
+    if not os.path.isfile(_EMBED):
+        return
+    if os.path.abspath(sys.executable) == os.path.abspath(_EMBED):
+        return  # already running under the embedded runtime
+    print(f"[entry] switching to embedded Python: {_EMBED}", file=sys.stderr, flush=True)
+    os.execv(_EMBED, [_EMBED, os.path.abspath(__file__)] + sys.argv[1:])
+    # os.execv does not return.
 
 
 def _check_modules_present() -> None:
@@ -57,6 +87,11 @@ def _start_server() -> None:
 
 
 def main() -> None:
+    # Prefer the bundled embedded runtime when available (isolation,
+    # no admin, no PEP 668). No-op if we're already under it or it's
+    # missing (macOS/Linux / stripped ZIP).
+    _maybe_switch_to_embedded()
+
     # Startup banner — the single most useful line in backend.log.
     print(
         f"[entry] start: {sys.executable} | Python {sys.version.split()[0]} | "
