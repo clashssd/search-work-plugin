@@ -943,14 +943,21 @@
               .then(r => r.json())
               .then(s => {
                 const missingCount = (s.missing || []).length;
-                const pw = s.playwright_ready ? 'браузер готов' : 'браузер…';
-                if (s.installing || missingCount > 0) {
+                // Hide the banner the moment packages are ready — the plugin
+                // is fully usable at that point. Only keep it up while pip is
+                // still installing missing packages (phase === 'pip'), or if
+                // something is reported missing / errored. The Chromium
+                // browser download (phase === 'browser') no longer blocks the
+                // banner: it finishes silently in the background.
+                const pipActive = (s.phase === 'pip') || (s.installing && missingCount > 0);
+                if (pipActive || s.phase === 'error') {
                   banner.hidden = false;
                   const sec = Math.round((Date.now() - started) / 1000);
-                  text.textContent =
-                    s.installing
-                      ? `Устанавливаем зависимости… ${sec} с (${pw})`
-                      : `Проверяем зависимости… ${sec} с`;
+                  if (s.phase === 'error') {
+                    text.textContent = `Ошибка установки зависимостей: ${s.last_error || 'см. backend.log'}`;
+                  } else {
+                    text.textContent = `Устанавливаем зависимости… ${sec} с`;
+                  }
                 } else {
                   banner.hidden = true;
                   if (timer) { clearTimeout(timer); timer = null; }

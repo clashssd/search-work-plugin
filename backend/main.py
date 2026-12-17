@@ -211,6 +211,7 @@ def deps_status():
     missing = [pip for mod, pip in _deps.REQUIRED if importlib.util.find_spec(mod) is None]
     return {
         "installing": _deps.INSTALLING,
+        "phase": _deps.PHASE,
         "last_error": _deps.LAST_ERROR,
         "missing": missing,
         "playwright_ready": playwright_ready_cached(),
@@ -1498,21 +1499,30 @@ def _start_deps_install_thread():
 
     def _worker():
         try:
+            # Phase 1: pip-install any missing packages. On the embedded
+            # runtime this is a fast no-op (all 8 already in Lib/site-packages).
+            _deps.PHASE = "pip"
             missing = _deps.ensure_deps()
             if not missing:
+                # Phase 2: download Chromium for Playwright. This is the slow
+                # part (~150 MB) and the only reason the banner was lingering.
+                _deps.PHASE = "browser"
                 _deps.ensure_playwright_browsers()
-            # Clear the installing flag regardless of outcome — the UI poller
-            # will now report "not installing" and check `missing` instead.
+            # Done — the banner should hide immediately (packages are ready;
+            # even if the browser is still finishing, the plugin is usable).
+            _deps.PHASE = "ready"
             _deps.INSTALLING = False
         except Exception as exc:  # pragma: no cover - install failures are surfaced via /api/deps-status
             import traceback as _tb
 
             _deps.LAST_ERROR = f"{exc}\n{_tb.format_exc()}"
+            _deps.PHASE = "error"
             _deps.INSTALLING = False
 
     if _deps.INSTALLING:
         return  # already running from a previous spawn
     _deps.INSTALLING = True
+    _deps.PHASE = "pip"
     t = threading.Thread(target=_worker, name="deps-install", daemon=True)
     t.start()
 

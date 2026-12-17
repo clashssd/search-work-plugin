@@ -38,7 +38,16 @@ REQUIRED = [
 # The install runs in a background daemon thread (see main._start_deps_install_thread)
 # so the port file is written and the UI can load immediately. These flags
 # let the UI show real progress instead of an opaque timeout.
+#
+# PHASE takes one of:
+#   "idle"          — nothing has started yet
+#   "pip"           — pip is installing missing packages (only on non-embed
+#                     interpreters where packages are NOT pre-shipped)
+#   "browser"       — packages are ready, Chromium (playwright) is downloading
+#   "ready"         — everything done
+#   "error"         — install failed; LAST_ERROR has details
 INSTALLING = False
+PHASE = "idle"
 LAST_ERROR: str | None = None
 
 
