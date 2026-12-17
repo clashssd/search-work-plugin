@@ -3,23 +3,28 @@
 AI-powered job search, resume management, site vault (cookies/credentials),
 headless automation, career analytics, and Telegram bot.
 
+**Self-contained: ships its own embedded Python 3.11 + all dependencies.**
+No system Python, no admin rights, no manual `pip install`. Just install and run.
+
 ## Requirements
 
 - **Windows x64**
-- **Python 3.10+** on PATH (`python3` must be callable from a shell)
-- Network access on first run (auto-installs dependencies)
+- That's it. Everything the plugin needs is bundled inside the repository
+  under `python-embed/` (embedded Python 3.11 runtime + all third-party
+  packages in `python-embed/Lib/site-packages/`).
+- Network access is only needed **once** on first launch, to download the
+  Playwright Chromium browser binary (~150 MB). After that it works offline.
 
 ## Install
 
 ### Via Uni-Hub marketplace (recommended)
 
-1. Open Uni-Hub → **Settings** → **Plugins** → **Install from marketplace**
-2. Find **Search Work** in the **Windows** section
-3. Click **Install**
+1. Open Uni-Hub → **Marketplace** → **Windows** section.
+2. Find **Search Work** and click **Install**.
 
 The hub downloads the source archive from this repo, extracts it, and
-registers the plugin. On first run, the plugin auto-installs its
-Python dependencies (FastAPI, Playwright, etc.) via `deps_check.py`.
+registers the plugin. On first run the bundled `python-embed/python.exe`
+starts the FastAPI backend directly — no system Python is used.
 
 ### Manual
 
@@ -27,15 +32,16 @@ Python dependencies (FastAPI, Playwright, etc.) via `deps_check.py`.
 # 1. Clone or download this repo
 git clone https://github.com/clashssd/search-work-plugin.git
 
-# 2. Copy into your Uni-Hub plugins directory
+# 2. Copy the plugin files into your Uni-Hub plugins directory
 Copy-Item -Recurse .\search-work-plugin\* "$env:LOCALAPPDATA\Uni-Hub\plugins\search-work\"
 
 # 3. Restart Uni-Hub
 ```
 
-## What auto-installs on first run
+## What's bundled
 
-`backend/deps_check.py` detects missing packages and pip-installs:
+The `python-embed/` directory is a complete, isolated Python 3.11 runtime
+with all required packages pre-installed in `python-embed/Lib/site-packages/`:
 
 | Package | Purpose |
 |---------|---------|
@@ -47,31 +53,36 @@ Copy-Item -Recurse .\search-work-plugin\* "$env:LOCALAPPDATA\Uni-Hub\plugins\sea
 | pydantic | Data validation |
 | starlette | ASGI framework |
 | anyio | Async runtime |
-| Playwright Chromium | Browser binary (~150 MB download) |
 
-First launch will take 1-3 minutes while dependencies download.
+Only Playwright's **Chromium browser** is downloaded at first launch
+(~150 MB, one time). Everything else is already in the ZIP.
 
 ## Plugin layout
 
 ```
 search-work/
-├── manifest.json          # Plugin manifest (runtime: python)
+├── manifest.json           # runtime: custom, entry: python-embed\python.exe backend\entry.py
 ├── backend/
-│   ├── main.py            # FastAPI server entry point
-│   ├── agent.py           # AI agent system
-│   ├── ai_test.py         # AI test module
-│   ├── automation.py      # Headless browser automation
-│   ├── career.py          # Career analytics
-│   ├── crypto.py          # AES-GCM helpers
-│   ├── deps_check.py      # Auto-install dependencies
-│   ├── resume.py          # Resume management
-│   ├── tg_bot.py          # Telegram bot
-│   ├── tools.py           # Utility functions
-│   ├── vault.py           # Cookie/credential vault
-│   └── workbench.py       # Workbench module
+│   ├── entry.py            # Starts the bundled Python, ensures deps, launches main.py
+│   ├── main.py             # FastAPI server
+│   ├── agent.py            # AI agent system
+│   ├── ai_test.py          # AI test module
+│   ├── automation.py       # Headless browser automation
+│   ├── career.py           # Career analytics
+│   ├── crypto.py           # AES-GCM helpers
+│   ├── deps_check.py       # Fallback auto-install (used only if python-embed is missing)
+│   ├── resume.py           # Resume management
+│   ├── tg_bot.py           # Telegram bot
+│   ├── tools.py            # Utility functions
+│   ├── vault.py            # Cookie/credential vault
+│   └── workbench.py        # Workbench module
+├── python-embed/           # Self-contained Python 3.11 + all deps (isolated)
+│   ├── python.exe          # The bundled interpreter
+│   ├── Lib/site-packages/  # All third-party packages
+│   └── ...
 └── ui/
-    ├── index.html         # Plugin UI entry
-    ├── app.js             # Frontend logic
+    ├── index.html          # Plugin UI entry
+    ├── app.js              # Frontend logic
     ├── styles.css
     ├── icons.js
     └── assets/
@@ -79,8 +90,10 @@ search-work/
 
 ## How it works
 
-- `manifest.json` declares `runtime: python`, `entry: python3 backend/main.py`
-- Uni-Hub spawns `python3 backend/main.py` in the plugin directory
+- `manifest.json` declares `runtime: custom`, `entry: python-embed\python.exe backend\entry.py`
+- Uni-Hub runs `cmd /C "python-embed\python.exe backend\entry.py"` in the plugin dir
+- `entry.py` re-execs under the bundled interpreter (isolated, no system Python),
+  confirms all deps are present in `python-embed/Lib/site-packages`, then launches `main.py`
 - `main.py` starts a FastAPI server on a free port on `127.0.0.1`
 - The hub reads the port + token from `port` / `token` files
 - The UI (`ui/index.html`) loads in an iframe and talks to the backend via REST
@@ -91,22 +104,19 @@ search-work/
 - Cookie vault is stored in SQLite (`vault.db`)
 - All backend runs on `127.0.0.1` only — no external network exposure
 - No personal data (emails, Discord, API keys) is hardcoded
+- Runs in an isolated bundled Python — does not touch the user's system Python
 
 ## Troubleshooting
 
-**Plugin doesn't start / "python3 not found":**
-Make sure Python 3.10+ is installed and `python3` is on PATH.
-On Windows, install from https://www.python.org and check
-"Add Python to PATH" during setup.
+**Plugin doesn't start:**
+Open the backend log at
+`%LOCALAPPDATA%\Uni-Hub\plugins\search-work\backend.log`
+and check the `[entry]` / `[deps]` lines. The log shows exactly which
+interpreter ran and whether any package is missing.
 
-**Dependencies fail to install:**
-Check your internet connection. The plugin needs to reach
-`pypi.org` on first run. You can pre-install manually:
-
-```powershell
-pip install fastapi uvicorn httpx cryptography playwright pydantic starlette anyio
-python -m playwright install chromium
-```
+**First launch is slow:**
+The first start downloads the Playwright Chromium browser (~150 MB, one
+time). Subsequent launches start in seconds.
 
 **Port conflicts:**
 The plugin picks a free port automatically. No action needed.
