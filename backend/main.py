@@ -20,9 +20,14 @@ import httpx
 import base64
 import asyncio
 import traceback
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+import threading
+
+try:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+except ImportError:  # cryptography not installed yet — server still boots, /api/deps-status reports it
+    AESGCM = hashes = PBKDF2HMAC = None
 
 import vault as vault_mod
 import workbench as wb_mod
@@ -171,6 +176,45 @@ async def health():
 async def info():
     port = int(PORT_FILE.read_text().strip()) if PORT_FILE.exists() else None
     return {"port": port}
+
+
+# Cache the playwright browser probe — it launches a real Chromium, so we
+# only want to run it once per process, not on every /api/deps-status poll.
+_pw_ready_cache: dict = {"value": None, "ts": 0.0}
+
+
+def playwright_ready_cached() -> bool:
+    import time as _time
+    now = _time.time()
+    if _pw_ready_cache["value"] is not None and now - _pw_ready_cache["ts"] < 5:
+        return _pw_ready_cache["value"]
+    import deps_check as _deps
+    val = _deps.playwright_browsers_ready()
+    _pw_ready_cache["value"] = val
+    _pw_ready_cache["ts"] = now
+    return val
+
+
+@app.get("/api/deps-status")
+def deps_status():
+    """Non-blocking status of the background dependency install.
+
+    The install runs in a daemon thread started by main() so the port file
+    is written and the UI can load even while pip / playwright are still
+    downloading. This endpoint lets the UI show real progress instead of
+    waiting on an unknown timeout.
+    """
+    import importlib.util
+
+    import deps_check as _deps
+
+    missing = [pip for mod, pip in _deps.REQUIRED if importlib.util.find_spec(mod) is None]
+    return {
+        "installing": _deps.INSTALLING,
+        "last_error": _deps.LAST_ERROR,
+        "missing": missing,
+        "playwright_ready": playwright_ready_cached(),
+    }
 
 
 @app.post("/api/restart")
@@ -1418,14 +1462,10 @@ def _run(port: int):
 
 
 def main():
-    # Auto-install any missing dependencies before anything else.
-    import deps_check as _deps
-    missing = _deps.ensure_deps()
-    if not missing:
-        _deps.ensure_playwright_browsers()
-
-    # Reuse the last port if it's still free, otherwise pick a new one.
-    # This keeps the port stable across manual restarts in dev.
+    # Start the server IMMEDIATELY. The port file is written first so the
+    # Uni-Hub UI (which polls it) can load in ~1-2 s instead of waiting for
+    # pip / playwright to finish. Dependency installation runs in a
+    # background daemon thread and is visible via /api/deps-status.
     port = None
     if PORT_FILE.exists():
         try:
@@ -1448,7 +1488,33 @@ def main():
     resume_mod._init()
     career_mod._init()
 
+    _start_deps_install_thread()
     _run(port)
+
+
+def _start_deps_install_thread():
+    """Kick off pip / playwright install in the background, non-blocking."""
+    import deps_check as _deps
+
+    def _worker():
+        try:
+            missing = _deps.ensure_deps()
+            if not missing:
+                _deps.ensure_playwright_browsers()
+            # Clear the installing flag regardless of outcome — the UI poller
+            # will now report "not installing" and check `missing` instead.
+            _deps.INSTALLING = False
+        except Exception as exc:  # pragma: no cover - install failures are surfaced via /api/deps-status
+            import traceback as _tb
+
+            _deps.LAST_ERROR = f"{exc}\n{_tb.format_exc()}"
+            _deps.INSTALLING = False
+
+    if _deps.INSTALLING:
+        return  # already running from a previous spawn
+    _deps.INSTALLING = True
+    t = threading.Thread(target=_worker, name="deps-install", daemon=True)
+    t.start()
 
 
 if __name__ == "__main__":

@@ -34,6 +34,13 @@ REQUIRED = [
     ("anyio", "anyio"),
 ]
 
+# ── Module-level install state (read by /api/deps-status) ────────
+# The install runs in a background daemon thread (see main._start_deps_install_thread)
+# so the port file is written and the UI can load immediately. These flags
+# let the UI show real progress instead of an opaque timeout.
+INSTALLING = False
+LAST_ERROR: str | None = None
+
 
 def _log(msg: str) -> None:
     print(f"[deps] {msg}", file=sys.stderr, flush=True)
@@ -43,28 +50,33 @@ def _pip_install_all(pkgs: list[str]) -> bool:
     """Run a single pip install for ALL packages at once. Returns True on success."""
     if not pkgs:
         return True
+    # Diagnostic header — helps the user (and us) see exactly what's running.
+    _log(f"python = {sys.executable} ({sys.version.split()[0]})")
     try:
-        # --quiet: minimal output.  --no-input: never prompt.
-        # --user: fallback to user-site-packages if system site is read-only.
+        import importlib.util
+        if importlib.util.find_spec("pip") is None:
+            _log("pip module not available in this interpreter — cannot auto-install")
+            return False
+    except Exception:
+        pass
+
+    # Try system site-packages first; fall back to --user if it fails
+    # (read-only system Python, missing admin rights, etc.).
+    for extra_flags in ([], ["--user"]):
         cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--no-input"]
+        cmd.extend(extra_flags)
         cmd.extend(pkgs)
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, **_subprocess_kwargs())
-        if r.returncode == 0:
-            _log(f"installed {len(pkgs)} packages: {', '.join(pkgs)}")
-            return True
-        # Try again with --user (writable even without admin).
-        _log(f"system pip failed — retrying with --user …")
-        cmd2 = [sys.executable, "-m", "pip", "install", "--quiet", "--no-input", "--user"]
-        cmd2.extend(pkgs)
-        r2 = subprocess.run(cmd2, capture_output=True, text=True, timeout=600, **_subprocess_kwargs())
-        if r2.returncode == 0:
-            _log(f"installed {len(pkgs)} packages (user): {', '.join(pkgs)}")
-            return True
-        _log(f"pip install failed: {(r.stderr or r2.stderr).strip()[:300]}")
-        return False
-    except Exception as e:
-        _log(f"pip install error: {e}")
-        return False
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
+                               **_subprocess_kwargs())
+            if r.returncode == 0:
+                _log(f"installed {len(pkgs)} packages: {', '.join(pkgs)}")
+                return True
+            detail = (r.stderr or r.stdout or "").strip()
+            _log(f"pip {(' '.join(extra_flags)) or '(system)'} failed: {detail[:400]}")
+        except Exception as e:
+            _log(f"pip install error: {e}")
+    return False
 
 
 def ensure_deps() -> list[str]:
@@ -128,6 +140,25 @@ def ensure_playwright_browsers() -> None:
                 _log(f"playwright install failed: {r.stderr.strip()[:300]}")
         except Exception as e:
             _log(f"playwright install error: {e}")
+
+
+def playwright_browsers_ready() -> bool:
+    """Return True if Playwright Chromium is installed and launchable.
+
+    Non-throwing, safe to call from any thread. Used by /api/deps-status
+    so the UI can show "browsers ready" without re-running a 30 s probe.
+    """
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return False
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(channel="chromium")
+            b.close()
+        return True
+    except Exception:
+        return False
 
 
 if __name__ == "__main__":
