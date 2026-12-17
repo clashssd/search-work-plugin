@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "platform": ["windows", "macos", "linux"],
   "type": "web",
-  "runtime": "python",
-  "entry": "python backend/entry.py",
+  "runtime": "custom",
+  "entry": "python-embed/python.exe backend/entry.py",
   "ui": "ui/index.html",
   "deps": []
 }

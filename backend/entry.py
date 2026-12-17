@@ -26,14 +26,56 @@ _backend_dir = os.path.dirname(os.path.abspath(__file__))
 if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
 
+# ── Embedded Python bootstrap ──────────────────────────────────
+# The ZIP ships a bundled `python-embed/` (Windows embedded Python +
+# all third-party deps pre-installed in Lib/site-packages).  If it's
+# already present we re-exec THIS script under that interpreter so
+# the whole backend runs in an isolated environment that doesn't
+# depend on the user's system Python or admin rights.
+#
+# If the embedded runtime is missing, we fall back to the current
+# interpreter (system Python) and let deps_check try to pip-install
+# the packages there.
+_EMBED = os.path.join(_backend_dir, "..", "python-embed", "python.exe")
+
+
+def _maybe_switch_to_embedded():
+    """If python-embed/python.exe exists, re-exec entry.py under it."""
+    embed_exe = os.path.normpath(_EMBED)
+    if os.path.isfile(embed_exe) and os.path.abspath(sys.executable) != os.path.abspath(embed_exe):
+        print(f"[entry] switching to embedded Python: {embed_exe}", file=sys.stderr, flush=True)
+        os.execv(embed_exe, [embed_exe, os.path.abspath(__file__)] + sys.argv[1:])
+        # os.execv does not return.
+
 
 def _install_deps() -> None:
     """Install missing third-party deps + Playwright Chromium.
 
-    Non-fatal: if a package fails we still start main.py so the user
-    gets a (partially working) UI plus a backend.log that names the
-    exact missing package.
+    Two paths:
+      1. Embedded runtime present (python-embed/ in the ZIP) → all
+         packages are ALREADY in python-embed/Lib/site-packages.  We
+         just verify importability and skip pip entirely.  Fast, no
+         network, no admin.
+      2. No embedded runtime (fallback / dev) → use the current
+         interpreter's pip to install whatever is missing.
     """
+    import importlib.util
+    required = ["fastapi", "uvicorn", "httpx", "cryptography",
+                "playwright", "pydantic", "starlette", "anyio"]
+
+    already_ok = all(importlib.util.find_spec(m) is not None for m in required)
+    if already_ok:
+        print("[entry] all dependencies present — skipping install", file=sys.stderr, flush=True)
+        # Still make sure Playwright's Chromium is available (it lives
+        # in the user profile, not in site-packages).
+        try:
+            import deps_check
+            deps_check.ensure_playwright_browsers()
+        except Exception:
+            traceback.print_exc()
+        return
+
+    # Slow path: actually run pip via deps_check.
     try:
         import deps_check
         missing = deps_check.ensure_deps()
@@ -58,6 +100,15 @@ def _start_server() -> None:
 
 
 def main() -> None:
+    # Startup banner — the single most useful line in backend.log.
+    # Tells us EXACTLY which interpreter + version launched the backend.
+    print(
+        f"[entry] start: {sys.executable} | Python {sys.version.split()[0]} | "
+        f"platform={sys.platform}",
+        file=sys.stderr, flush=True,
+    )
+    # Prefer the bundled embedded runtime when available.
+    _maybe_switch_to_embedded()
     _install_deps()
     _start_server()
 
