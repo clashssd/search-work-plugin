@@ -1,5 +1,58 @@
 /* Search Work — Plugin UI */
 
+// ── Hub theme sync — plugin PULLS from hub parent ───────────────
+// Two transport paths, tried in order:
+//   1. Same-origin (plugin:// or dev server) → direct
+//      window.parent.__getHubTheme() call.
+//   2. Cross-origin (http://127.0.0.1:port) → postMessage
+//      'uni-hub-theme-request' / 'uni-hub-theme' round-trip.
+function _applyHubTheme(t) {
+  if (!t) return;
+  const root = document.documentElement;
+  if (t.colors) {
+    for (const [k, v] of Object.entries(t.colors)) {
+      if (v != null && v !== '') root.style.setProperty('--' + k, v);
+    }
+  }
+  if (t.fonts) {
+    if (t.fonts.heading) root.style.setProperty('--font-heading', t.fonts.heading);
+    if (t.fonts.body) root.style.setProperty('--font-body', t.fonts.body);
+    if (t.fonts.headingSize) root.style.setProperty('--fs-heading', t.fonts.headingSize + 'px');
+    if (t.fonts.bodySize) root.style.setProperty('--fs-body', t.fonts.bodySize + 'px');
+  }
+}
+
+function _pullHubTheme() {
+  // Path 1: same-origin direct access.
+  try {
+    const parent = window.parent;
+    if (parent && parent !== window && typeof parent.__getHubTheme === 'function') {
+      _applyHubTheme(parent.__getHubTheme());
+      return;
+    }
+  } catch (_) { /* cross-origin — fall through to postMessage */ }
+
+  // Path 2: cross-origin postMessage round-trip.
+  try {
+    const parent = window.parent;
+    if (parent && parent !== window) {
+      parent.postMessage({ type: 'uni-hub-theme-request' }, '*');
+    }
+  } catch (_) { /* standalone — ignore */ }
+}
+
+// Handle the hub's 'uni-hub-theme' reply (postMessage transport).
+window.addEventListener('message', (e) => {
+  let d = e.data;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { return; } }
+  if (!d || d.type !== 'uni-hub-theme') return;
+  _applyHubTheme(d);
+});
+
+// Initial pull + periodic re-poll
+_pullHubTheme();
+setInterval(_pullHubTheme, 3000);
+
 // ── Detect port/token from URL query params ──
 // Uni-Hub passes ?port=X&token=Y when embedding in iframe
 const params = new URLSearchParams(window.location.search);
@@ -894,11 +947,16 @@ function buildAccountRow(acc, isVault, siteDomain) {
   del.title = 'Delete account';
   del.addEventListener('click', async () => {
     if (!(await wsConfirm('Delete this account?', 'Delete account'))) return;
+    del.disabled = true;
+    del.style.opacity = '0.4';
     try {
       await apiDelete(`/api/accounts/${acc.id}`);
-      loadSites();
+      await loadSites();
     } catch (e) {
       alert(`Failed to delete account: ${e.message}`);
+    } finally {
+      del.disabled = false;
+      del.style.opacity = '';
     }
   });
   row.appendChild(del);
